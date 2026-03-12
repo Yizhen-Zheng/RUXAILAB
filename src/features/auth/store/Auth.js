@@ -7,10 +7,49 @@ import AuthController from '@/features/auth/controllers/AuthController.js'
 import UserController from '@/features/auth/controllers/UserController'
 import i18n from '@/app/plugins/i18n'
 import { showError } from '@/shared/utils/toast'
-import { requiresEmailVerification } from '@/features/auth/utils/emailVerification'
+import {
+  isEmulatorAuthMode,
+  requiresEmailVerification,
+} from '@/features/auth/utils/emailVerification'
 
 const authController = new AuthController()
 const userController = new UserController()
+const EMULATOR_USER_DOC_TIMEOUT_MS = 1500
+
+function createFallbackUser(authUser) {
+  return {
+    id: authUser.uid,
+    email: authUser.email,
+    username: authUser.displayName || '',
+    profileImage: authUser.photoURL || '',
+    country: '',
+    accessLevel: 1,
+    myTests: {},
+    myAnswers: {},
+    notifications: [],
+    storageUsageMB: 0,
+  }
+}
+
+async function getUserRecord(authUser) {
+  if (!isEmulatorAuthMode()) {
+    return userController.getById(authUser.uid)
+  }
+
+  try {
+    return await Promise.race([
+      userController.getById(authUser.uid),
+      new Promise((_, reject) => {
+        setTimeout(
+          () => reject(new Error('EMULATOR_USER_DOC_TIMEOUT')),
+          EMULATOR_USER_DOC_TIMEOUT_MS,
+        )
+      }),
+    ])
+  } catch {
+    return createFallbackUser(authUser)
+  }
+}
 
 export default {
   state: {
@@ -84,6 +123,10 @@ export default {
           message: i18n.global.t('auth.signupSuccess'),
           type: 'success',
         })
+
+        if (isEmulatorAuthMode()) {
+          commit('SET_USER', createFallbackUser(user))
+        }
       } catch (err) {
         commit('SET_TOAST', {
           message: i18n.global.t('errors.globalError'),
@@ -115,7 +158,7 @@ export default {
           throw new Error('EMAIL_NOT_VERIFIED')
         }
 
-        const dbUser = await userController.getById(user.uid)
+        const dbUser = await getUserRecord(user)
 
         commit('SET_USER', dbUser)
 
@@ -219,7 +262,7 @@ export default {
           return user
         }
 
-        const dbUser = await userController.getById(user.uid)
+        const dbUser = await getUserRecord(user)
         commit('SET_USER', dbUser)
       } catch (e) {
         commit('SET_TOAST', {

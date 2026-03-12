@@ -17,6 +17,7 @@ jest.mock('firebase/auth', () => {
 jest.mock('firebase/firestore', () => {
   return {
     getFirestore: jest.fn(),
+    initializeFirestore: jest.fn(),
     connectFirestoreEmulator: jest.fn(),
   }
 })

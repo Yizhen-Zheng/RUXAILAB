@@ -78,6 +78,11 @@ export default class AuthController {
    * @returns {Promise} - Current user or null
    */
   async autoSignIn() {
+    if (auth.currentUser) {
+      console.log('User already signed in:', auth.currentUser.email)
+      return auth.currentUser
+    }
+
     return new Promise((resolve, reject) => {
       const unsubscribe = onAuthStateChanged(
         auth,

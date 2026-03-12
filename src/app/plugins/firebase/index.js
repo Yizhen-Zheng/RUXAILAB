@@ -1,10 +1,16 @@
 import { initializeApp } from 'firebase/app'
 import { getAnalytics } from 'firebase/analytics'
 import { getAuth, connectAuthEmulator } from 'firebase/auth'
-import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore'
+import {
+  getFirestore,
+  initializeFirestore,
+  connectFirestoreEmulator,
+} from 'firebase/firestore'
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions'
 import { getStorage, connectStorageEmulator } from 'firebase/storage'
 import { getDatabase } from 'firebase/database'
+
+const useEmulators = process.env.VUE_APP_USE_EMULATORS === 'true'
 
 const firebaseConfig = {
   apiKey: process.env.VUE_APP_FIREBASE_API_KEY,
@@ -18,13 +24,19 @@ const firebaseConfig = {
 
 const firebaseApp = initializeApp(firebaseConfig)
 const auth = getAuth(firebaseApp)
-const db = getFirestore(firebaseApp)
-const analytics = getAnalytics(firebaseApp)
+const db = useEmulators
+  ? initializeFirestore(firebaseApp, {
+      experimentalForceLongPolling: true,
+      useFetchStreams: false,
+    })
+  : getFirestore(firebaseApp)
+const analytics =
+  !useEmulators && typeof window !== 'undefined' ? getAnalytics(firebaseApp) : null
 const fbFunctions = getFunctions(firebaseApp)
 const storage = getStorage(firebaseApp, `gs://${firebaseConfig.storageBucket}`)
 const database = getDatabase(firebaseApp, firebaseConfig.databaseURL)
 
-if (process.env.VUE_APP_USE_EMULATORS === 'true') {
+if (useEmulators) {
   const EMULATOR_HOST =
     process.env.VUE_APP_FIREBASE_EMULATOR_HOST || 'localhost'
   const FIRESTORE_EMULATOR_PORT =
