@@ -7,6 +7,7 @@ import AuthController from '@/features/auth/controllers/AuthController.js'
 import UserController from '@/features/auth/controllers/UserController'
 import i18n from '@/app/plugins/i18n'
 import { showError } from '@/shared/utils/toast'
+import { requiresEmailVerification } from '@/features/auth/utils/emailVerification'
 
 const authController = new AuthController()
 const userController = new UserController()
@@ -73,10 +74,11 @@ export default {
           email: user.email || normalizedEmail,
         })
 
-        // Send verification email
-        try {
-          await authController.sendVerificationEmail(user.email, user.email)
-        } catch {}
+        if (requiresEmailVerification()) {
+          try {
+            await authController.sendVerificationEmail(user.email, user.email)
+          } catch {}
+        }
 
         commit('SET_TOAST', {
           message: i18n.global.t('auth.signupSuccess'),
@@ -105,7 +107,7 @@ export default {
         )
 
         // Check if email is verified
-        if (!user.emailVerified) {
+        if (requiresEmailVerification() && !user.emailVerified) {
           commit('SET_TOAST', {
             message: i18n.global.t('auth.emailNotVerified'),
             type: 'warning',
@@ -211,7 +213,7 @@ export default {
         if (!user) return
 
         // Check if email is verified
-        if (!user.emailVerified) {
+        if (requiresEmailVerification() && !user.emailVerified) {
           // User is logged in but email not verified
           // Don't set them as fully authenticated, but allow access to verify-email page
           return user

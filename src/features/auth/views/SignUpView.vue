@@ -108,6 +108,7 @@ import Loading from '../../../shared/components/Loading.vue'
 import GoogleSignInButton from '@/features/auth/components/GoogleSignInButton'
 import { createEmailRules } from '@/shared/utils/validators'
 import PasswordStrength from '@/features/auth/components/PasswordStrength.vue'
+import { requiresEmailVerification } from '@/features/auth/utils/emailVerification'
 
 const email = ref('')
 const password = ref('')
@@ -148,7 +149,7 @@ const onSignUp = async () => {
         email: email.value,
         password: password.value,
       })
-      await router.push('/verify-email')
+      await router.push(requiresEmailVerification() ? '/verify-email' : '/admin')
     } catch (error) {
       return error
     } finally {

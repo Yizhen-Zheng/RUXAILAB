@@ -84,6 +84,7 @@
 import { mapState, mapActions } from 'vuex'
 import { auth } from '@/app/plugins/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
+import { requiresEmailVerification } from '@/features/auth/utils/emailVerification'
 
 export default {
   name: 'VerifyEmailView',
@@ -187,6 +188,13 @@ export default {
       const user = auth.currentUser
       if (user) {
         this.userEmail = user.email
+        if (!requiresEmailVerification()) {
+          this.isVerified = true
+          setTimeout(() => {
+            this.$router.push('/admin')
+          }, 300)
+          return
+        }
         if (user.emailVerified) {
           this.isVerified = true
           // Auto-redirect to dashboard after 1.5 seconds

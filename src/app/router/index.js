@@ -7,6 +7,7 @@ import HeuristicRoutes from '@/ux/Heuristic/router.js'
 import accessibilityRoutes from '@/ux/accessibility/router.js'
 import UserTestRoutes from '@/ux/UserTest/router.js'
 import store from '@/store'
+import { requiresEmailVerification } from '@/features/auth/utils/emailVerification'
 
 const routes = [
   ...Public,
@@ -45,7 +46,12 @@ router.beforeEach(async (to, from, next) => {
     const authUser = await store.dispatch('autoSignIn')
     user = store.state.Auth.user
     // If user is logged in but email not verified, redirect to verify-email
-    if (authUser && authUser.emailVerified === false && !publicPages.includes(to.path)) {
+    if (
+      requiresEmailVerification() &&
+      authUser &&
+      authUser.emailVerified === false &&
+      !publicPages.includes(to.path)
+    ) {
       return next('/verify-email')
   }
 }
