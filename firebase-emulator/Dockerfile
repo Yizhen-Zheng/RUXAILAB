@@ -20,17 +20,20 @@ RUN firebase setup:emulators:ui
 
 # Mount your firebase project directory to /app when running the container
 # This is the folder containing the firebase.json
-WORKDIR /firebase-emulator
+WORKDIR /app
 
 # Create a non-root user for running the emulator
 RUN useradd -m -u 1001 firebase
 
-# Copia los archivos de configuración de Firebase al contenedor
-COPY firebase.json .
-COPY firestore.rules .
-COPY firestore.indexes.json .
-COPY storage.rules .
-RUN touch /firebase-emulator/firebase-debug.log && chown firebase:firebase /firebase-emulator/firebase-debug.log
+# Copy Firebase emulator config files (paths relative to repo root build context)
+COPY firebase-emulator/firebase.json .
+COPY firebase-emulator/firestore.rules .
+COPY firebase-emulator/firestore.indexes.json .
+COPY firebase-emulator/storage.rules .
+# Copy functions source and install its dependencies
+COPY functions/ ./functions/
+RUN cd functions && npm install
+RUN touch /app/firebase-debug.log && chown -R firebase:firebase /app
 
 # Expose the emulator ports
 # If you use non standard ports change them to the ones in your firebase.json
@@ -40,4 +43,4 @@ EXPOSE 9099 5001 8081 5002 9199 4000 4400 4500 9150 5007
 # When startup of the container is complete this is the command that will be executed
 # In our case we want to start the firebase emulator suite
 USER firebase
-CMD ["firebase", "emulators:start", "--project", "retlab-dev"]
+CMD ["firebase", "emulators:start", "--project", "retlab-dev", "--config", "firebase-emulator/firebase.json"]

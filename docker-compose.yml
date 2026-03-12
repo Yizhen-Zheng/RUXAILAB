@@ -12,7 +12,8 @@ services:
 
   firebase-emulator:
     build:
-      context: ./firebase-emulator
+      context: .
+      dockerfile: firebase-emulator/Dockerfile
     ports:
       - "9099:9099"
       - "5001:5001"
@@ -25,7 +26,7 @@ services:
       - "9150:9150"
       - "5007:5007"
     volumes:
-      - ./firebase-emulator:/app
+      - .:/app
     environment:
       - FIREBASE_PROJECT_ID=retlab-dev
       # Agrega cualquier otra variable de entorno necesaria para el emulador de Firebase
