@@ -28,5 +28,5 @@ services:
     volumes:
       - .:/app
     environment:
-      - FIREBASE_PROJECT_ID=retlab-dev
+      - FIREBASE_PROJECT_ID=demo-retlab-dev
       # Agrega cualquier otra variable de entorno necesaria para el emulador de Firebase
